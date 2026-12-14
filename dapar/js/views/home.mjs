@@ -1,4 +1,6 @@
 import { SECTIONS } from '../config.mjs';
+import { personBar } from './person-bar.mjs';
+import * as picker from './picker.mjs';
 
 export const DRILL_SUB = 'pick a section or mix them, see the answer after each question, optional timer';
 
@@ -11,11 +13,24 @@ export function pastRunsSummary(runs) {
 export function render(root, ctx) {
   const minutes = SECTIONS.reduce((n, s) => n + s.minutes, 0);
   const questions = SECTIONS.reduce((n, s) => n + s.count, 0);
-  const runs = ctx.history.list();
+  // A guest wins over a stored active person (a full store may not let that one be cleared).
+  const person = ctx.guest ? null : ctx.profiles.active();
+  const runs = person ? person.tests : [];
 
   const lead = document.createElement('p');
   lead.className = 'lead';
   lead.textContent = 'Free, unofficial practice for the Dapar in English. Every question is generated fresh, so no two runs repeat.';
+
+  const bar = personBar(ctx);
+  if (!bar) {
+    root.append(lead);
+    picker.render(root, ctx);
+    const about = document.createElement('div');
+    about.className = 'links';
+    about.append(link('About the test and the score estimate', '#about'));
+    root.append(about);
+    return;
+  }
 
   const modes = document.createElement('div');
   modes.className = 'modes';
@@ -26,9 +41,9 @@ export function render(root, ctx) {
 
   const links = document.createElement('div');
   links.className = 'links';
-  links.append(link('About the test and the score estimate', '#about'), link('History', '#history'));
+  links.append(link('My progress', '#progress'), link('History', '#history'), link('About the test and the score estimate', '#about'));
 
-  root.append(lead, modes);
+  root.append(bar, lead, modes);
   if (runs.length > 0) {
     const p = document.createElement('p');
     p.className = 'meta';

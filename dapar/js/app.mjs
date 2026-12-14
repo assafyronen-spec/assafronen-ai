@@ -1,21 +1,35 @@
 // Hash router and view mounting for the Dapar practice page.
 import { createHistory } from './storage.mjs';
+import { createProfiles } from './profiles.mjs';
 import * as home from './views/home.mjs';
 import * as test from './views/test.mjs';
 import * as drill from './views/drill.mjs';
 import * as results from './views/results.mjs';
 import * as history from './views/history.mjs';
+import * as picker from './views/picker.mjs';
+import * as progress from './views/progress.mjs';
 
 const ROUTES = {
   '': home, '#home': home, '#test': test, '#drill': drill,
-  '#results': results, '#history': history,
+  '#results': results, '#history': history, '#picker': picker, '#progress': progress,
 };
 
 const ctx = {
   history: createHistory(),
   navigate(hash) { location.hash = hash; },
+  /**
+   * Like navigate, but replaces the current history entry, so Back does not return to a page
+   * that only redirects. The hashchange it fires goes through route() as usual.
+   */
+  replace(hash) { location.replace(hash.startsWith('#') ? hash : '#' + hash); },
   lastResult: null,
+  profiles: createProfiles(),
+  /** Session-only practicer when storage is blocked: { name: 'Guest' } or null. */
+  guest: null,
+  /** Re-render the current view (used when the hash does not change). */
+  refresh() { mount(ROUTES[location.hash.split('?')[0]] || home); },
 };
+ctx.profiles.migrateHistory(ctx.history);
 
 const root = document.getElementById('app');
 const about = document.getElementById('about');

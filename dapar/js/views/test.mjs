@@ -3,6 +3,7 @@ import { SECTIONS } from '../config.mjs';
 import { randomSeed } from '../rng.mjs';
 import { createSession } from '../test-session.mjs';
 import { el, appendStem } from './question-dom.mjs';
+import { personBar, practicingName, ownerOf } from './person-bar.mjs';
 
 const EXAMPLES = {
   instructions: 'You get a few numbers and a rule. Work out what the rule tells you to mark.',
@@ -22,6 +23,23 @@ let screen = null; // { phase, sectionIndex, questionIndex } last rendered
 let optionButtons = [];
 let nextButton = null;
 let finished = false;
+let ownerId = null; // person id captured when the test view opened; null for a guest
+
+/** Whether the person saw this question: answered, or on screen when time ran out. */
+function wasShown(r) {
+  if (r.selected !== null && r.selected !== undefined) return true;
+  return typeof r.shown === 'boolean' ? r.shown : r.seconds > 0;
+}
+
+/**
+ * One logged answer per question the person saw (expired ones as wrong), oldest first.
+ * Each gets its own timestamp, ending at now, so an import can tell them apart. Pure.
+ */
+export function answersFromRun(run, now) {
+  const seen = run.review.filter(wasShown);
+  const n = seen.length;
+  return seen.map((r, i) => ({ t: now - (n - 1 - i), type: r.question.type, level: r.question.level, correct: r.correct === true, mode: 'test' }));
+}
 
 function onBeforeUnload(event) {
   event.preventDefault();
@@ -34,7 +52,17 @@ function guardUnload(on) {
 }
 
 export function render(root, ctx) {
-  rootEl = root;
+  if (practicingName(ctx) === null) {
+    ctx.replace('#picker');
+    return;
+  }
+  // Answers go to whoever was practicing when the test started, even if another tab switches.
+  ownerId = ownerOf(ctx);
+  const bar = personBar(ctx);
+  if (bar) root.append(bar);
+  // Question screens rebuild only this stage, so the bar above stays.
+  rootEl = el('div', 'test-stage');
+  root.append(rootEl);
   ctxRef = ctx;
   finished = false;
   session = createSession(randomSeed());
@@ -56,6 +84,7 @@ export function unmount() {
   guardUnload(false);
   session = null;
   rootEl = null;
+  ownerId = null;
   timerEl = null;
   optionButtons = [];
   nextButton = null;
@@ -128,7 +157,13 @@ function finish() {
   timerId = null;
   const run = session.result();
   const { review, ...saved } = run;
-  ctxRef.history.add(saved);
+  if (ownerId) {
+    // A no-op when that person was removed meanwhile.
+    ctxRef.profiles.addTest(ownerId, saved);
+    ctxRef.profiles.record(ownerId, answersFromRun(run, Date.now()));
+  } else if (ctxRef.guest) {
+    ctxRef.history.add(saved);
+  }
   ctxRef.lastResult = run;
   ctxRef.navigate('#results');
 }

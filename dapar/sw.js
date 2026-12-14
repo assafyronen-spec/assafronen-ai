@@ -1,5 +1,5 @@
 // CACHE must equal 'dapar-' plus the hash the sw.test.mjs test prints; run the suite after any change under /dapar/ and paste the new value.
-const CACHE = 'dapar-e58de259';
+const CACHE = 'dapar-800afcea';
 const FILES = [
   '/dapar/',
   '/dapar/dapar.css',
@@ -12,22 +12,27 @@ const FILES = [
   '/dapar/js/gen-matrix.mjs',
   '/dapar/js/gen-quant.mjs',
   '/dapar/js/generators.mjs',
+  '/dapar/js/profiles.mjs',
   '/dapar/js/quant-templates.mjs',
   '/dapar/js/rng.mjs',
   '/dapar/js/scoring.mjs',
   '/dapar/js/shapes.mjs',
+  '/dapar/js/stats.mjs',
   '/dapar/js/storage.mjs',
   '/dapar/js/test-session.mjs',
   '/dapar/js/views/drill.mjs',
   '/dapar/js/views/history.mjs',
   '/dapar/js/views/home.mjs',
+  '/dapar/js/views/person-bar.mjs',
+  '/dapar/js/views/picker.mjs',
+  '/dapar/js/views/progress.mjs',
   '/dapar/js/views/question-dom.mjs',
   '/dapar/js/views/results.mjs',
   '/dapar/js/views/test.mjs',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES)));
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {

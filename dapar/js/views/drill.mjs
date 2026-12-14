@@ -2,6 +2,7 @@
 import { SECTIONS, LEVELS } from '../config.mjs';
 import { createDrill } from '../drill.mjs';
 import { el, appendStem } from './question-dom.mjs';
+import { personBar, practicingName, ownerOf } from './person-bar.mjs';
 
 let drill = null;
 let rootEl = null;
@@ -16,6 +17,14 @@ let frozenAt = null; // set when the answer is revealed, so the display keeps th
 let optionButtons = [];
 let checkButton = null;
 let ended = false;
+let ctxRef = null;
+let ownerId = null; // person id captured when the drill view opened; null for a guest
+
+/** One logged answer for a revealed drill question. Pure. */
+export function answerFromDrill(state, now) {
+  const q = state.question;
+  return { t: now, type: q.type, level: q.level, correct: state.selected === q.correctIndex, mode: 'drill' };
+}
 
 /** Section id from `?section=` in the hash when it names a known section, else 'mixed'. */
 function sectionFromHash() {
@@ -73,9 +82,19 @@ function renderSettings(initialSection) {
 }
 
 export function render(root, ctx) {
+  if (practicingName(ctx) === null) {
+    ctx.replace('#picker');
+    return;
+  }
   rootEl = root;
+  ctxRef = ctx;
+  // Answers go to whoever was practicing when the drill opened, even if another tab switches.
+  ownerId = ownerOf(ctx);
+  const bar = personBar(ctx);
+  if (bar) root.append(bar);
   const h = el('h2', null, 'Drill');
   h.tabIndex = -1;
+  // Questions rebuild only the stage below, so the bar and settings stay.
   root.append(h, renderSettings(sectionFromHash()));
   stageEl = el('div', 'drill-stage');
   root.append(stageEl);
@@ -86,6 +105,8 @@ export function unmount() {
   stopTimer();
   drill = null;
   rootEl = null;
+  ctxRef = null;
+  ownerId = null;
   stageEl = null;
   sectionSel = null;
   levelSel = null;
@@ -145,8 +166,13 @@ function choose(i) {
 }
 
 function check() {
+  // Already revealed: a second Check (double click, Enter plus click) must not record again.
+  if (!drill || drill.state().revealed) return;
   drill.check();
-  if (!drill.state().revealed) return;
+  const st = drill.state();
+  if (!st.revealed) return;
+  // A no-op when that person was removed meanwhile.
+  if (ownerId && ctxRef) ctxRef.profiles.record(ownerId, [answerFromDrill(st, Date.now())]);
   if (timerId !== null) frozenAt = Date.now();
   stopTimer(false);
   renderQuestion(true);

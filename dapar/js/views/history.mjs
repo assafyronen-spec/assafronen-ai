@@ -1,5 +1,7 @@
-// History view: saved test runs in a table, newest first, with a clear button.
+// History view: the active person's saved test runs in a table, newest first.
 import { el } from './question-dom.mjs';
+import { personBar } from './person-bar.mjs';
+import * as picker from './picker.mjs';
 
 const COLUMNS = [
   { id: 'overall', full: 'Estimate', short: 'Est' },
@@ -18,10 +20,10 @@ export function formatDate(iso) {
   return d.toLocaleString('en-GB', DATE_FORMAT);
 }
 
-/** Pure: turn runs into display rows [date, estimate, ...four section scores]. */
+/** Pure: turn runs into display rows [date, estimate, ...four section scores]. Runs without a sections list are skipped. */
 export function historyRows(runs) {
-  return runs.map(run => {
-    const bySection = new Map((run.sections || []).map(s => [s.id, s.score]));
+  return runs.filter(run => run && typeof run === 'object' && Array.isArray(run.sections)).map(run => {
+    const bySection = new Map(run.sections.filter(s => s && typeof s === 'object').map(s => [s.id, s.score]));
     return [
       formatDate(run.date),
       ...COLUMNS.map(col => {
@@ -41,7 +43,8 @@ function headerCell(col) {
   return th;
 }
 
-function renderTable(runs) {
+/** Table of runs (newest first) with full and short column headers. */
+export function renderTable(runs) {
   const table = el('table', 'history-table');
   table.setAttribute('aria-label', 'Saved test results');
   const head = el('tr');
@@ -64,7 +67,14 @@ function renderTable(runs) {
 
 export function render(root, ctx) {
   root.textContent = '';
-  const runs = ctx.history.list();
+  const bar = personBar(ctx);
+  if (!bar) {
+    picker.render(root, ctx);
+    return;
+  }
+  const person = ctx.guest ? null : ctx.profiles.active();
+  const runs = person ? person.tests : [];
+  root.append(bar);
   const h = el('h2', null, 'History');
   h.tabIndex = -1;
 
@@ -83,19 +93,7 @@ export function render(root, ctx) {
   root.append(h, el('p', 'meta', 'Scores are on a 1 to 9 scale per section; Estimate is on the 10 to 90 scale.'));
   const wrap = el('div', 'history-wrap');
   wrap.append(renderTable(runs));
-  root.append(wrap);
-
-  const actions = el('div', 'results-actions');
-  const clear = el('button', null, 'Clear history');
-  clear.type = 'button';
-  clear.addEventListener('click', () => {
-    if (window.confirm('Clear all saved test results? This cannot be undone.')) {
-      ctx.history.clear();
-      render(root, ctx);
-    }
-  });
-  actions.append(clear);
-  root.append(actions, backLink());
+  root.append(wrap, backLink());
 }
 
 function backLink() {

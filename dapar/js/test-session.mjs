@@ -19,7 +19,7 @@ export function createSession(seed, now = Date.now) {
   let questionStart = 0;
   let remainingMs = SECTIONS[0].minutes * 60000;
   let finishedAt = 0;
-  /** @type {{ sectionIndex:number, question:object, code:string, level:number, selected:number|null, correct:boolean, ms:number }[]} */
+  /** @type {{ sectionIndex:number, question:object, code:string, level:number, selected:number|null, correct:boolean, ms:number, shown:boolean }[]} */
   const records = [];
 
   function state() {
@@ -45,9 +45,9 @@ export function createSession(seed, now = Date.now) {
     selected = index;
   }
 
-  function record(q, lvl, sel, ms) {
+  function record(q, lvl, sel, ms, shown = true) {
     const correct = sel !== null && sel === q.correctIndex;
-    records.push({ sectionIndex, question: q, code: q.code, level: lvl, selected: sel, correct, ms: Math.max(0, ms) });
+    records.push({ sectionIndex, question: q, code: q.code, level: lvl, selected: sel, correct, ms: Math.max(0, ms), shown });
     return correct;
   }
 
@@ -90,7 +90,7 @@ export function createSession(seed, now = Date.now) {
     record(question, level, null, deadline - questionStart);
     level = nextLevel(level, false);
     for (let i = questionIndex + 1; i < count; i++) {
-      record(generateAt(seed, sectionIndex, i, level), level, null, 0);
+      record(generateAt(seed, sectionIndex, i, level), level, null, 0, false);
       level = nextLevel(level, false);
     }
     questionIndex = count - 1;
@@ -116,7 +116,7 @@ export function createSession(seed, now = Date.now) {
       codes: records.map(r => r.code),
       review: records.map(r => ({
         sectionIndex: r.sectionIndex, question: r.question, selected: r.selected,
-        correct: r.correct, seconds: Math.round(r.ms / 100) / 10, code: r.code,
+        correct: r.correct, seconds: Math.round(r.ms / 100) / 10, code: r.code, shown: r.shown,
       })),
     };
   }

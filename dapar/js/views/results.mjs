@@ -1,6 +1,7 @@
 // Results view: overall estimate, section cards, read-only review of every question.
 import { SECTIONS } from '../config.mjs';
 import { el, appendStem } from './question-dom.mjs';
+import { personBar } from './person-bar.mjs';
 
 const MAIL = 'ronen.assaf@outlook.com';
 
@@ -124,6 +125,8 @@ function renderReviewItem(r, number) {
 }
 
 export function render(root, ctx) {
+  const bar = personBar(ctx);
+  if (bar) root.append(bar);
   const run = ctx.lastResult;
   if (!run) { renderEmpty(root, ctx); return; }
 
