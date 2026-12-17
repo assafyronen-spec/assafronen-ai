@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0"><channel>
+  <title>Assaf Ronen</title>
+  <link>https://assafronen.ai/writing/</link>
+  <description>Essays on AI, product leadership and building technology businesses.</description>
+  <item>
+    <title>"We’ll just AI it" is not a plan</title>
+    <link>https://assafronen.ai/writing/well-just-ai-it</link>
+    <guid>https://assafronen.ai/writing/well-just-ai-it</guid>
+  </item>
+  <item>
+    <title>The AI Era Doesn’t Need More Cooks. It Needs Chefs.</title>
+    <link>https://assafronen.ai/writing/chefs-not-cooks</link>
+    <guid>https://assafronen.ai/writing/chefs-not-cooks</guid>
+  </item>
+</channel></rss>
